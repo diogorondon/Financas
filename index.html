@@ -263,7 +263,7 @@ let D={bancos:["Carteira"],itens:[]};
 let S={tipo:"g",cat:"Mercado",banco:"Carteira",forma:"Débito",ref:new Date(),pend:0,open:"",v:"resumo"};
 S.ref.setDate(1);
 try{const s=localStorage.getItem("fin-v2");if(s)D=JSON.parse(s);else{const o=localStorage.getItem("gastos-v1");if(o)D.itens=JSON.parse(o).map(g=>({id:g.id,tipo:"g",valor:g.valor,desc:g.desc,cat:g.cat,banco:"Sem banco",forma:"",data:g.data,parc:"",grp:0}))}}catch(e){}
-D.bancos=D.bancos.filter(n=>!["Nubank","Itaú","Inter","Caixa"].includes(n)||D.itens.some(i=>i.banco===n));if(!D.bancos.length)D.bancos=["Carteira"];
+if(!Array.isArray(D.bancos)||!D.bancos.length)D.bancos=["Carteira"];
 S.rng=6;
 const brl0=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
 function agg(k){const o={e:0,g:0,c:{}};D.itens.forEach(i=>{if(i.data.slice(0,7)!==k)return;if(i.tipo==="e")o.e+=i.valor;else if(i.tipo==="g"){o.g+=i.valor;o.c[i.cat]=(o.c[i.cat]||0)+i.valor}});return o}
@@ -367,7 +367,7 @@ function startSync(){stopSync();unsub=FB.listen(FBU.uid,snap=>{
   else if((D.ts||0)>rts)push();else S.sync="ok";
   stat()},()=>{S.sync="err";stat()})}
 window.onFbUser=u=>{FBU=u;if(u&&!$("wel").hidden)welHide();if(u)startSync();else{stopSync();S.sync=""}cab();if(!$("menu").hidden)menu()};
-function welHide(){try{localStorage.setItem("fin-boas","1")}catch(e){}$("wel").hidden=true}
+function welHide(){try{localStorage.setItem("fin-boas","1")}catch(e){}try{document.activeElement&&document.activeElement.blur()}catch(e){}$("wel").hidden=true;const top=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0};top();setTimeout(top,60);setTimeout(top,350)}
 function welShow(){S.wv="";wel();$("wel").hidden=false}
 function wel(){const p=$("welp");
   if(S.wv==="nome")p.innerHTML=`<button class="wb" data-w="">‹ Voltar</button><h2 class="wt">Como podemos te chamar?</h2><div class="row"><label for="wn">Seu nome</label><input id="wn" type="text" maxlength="40" autocomplete="given-name"></div><p class="err" id="wm" role="alert"></p><button class="save" data-w="nome2">Continuar</button>`;
