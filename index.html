@@ -126,6 +126,7 @@ textarea{min-height:130px;resize:vertical}
 .bk .f{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);padding:5px 0}
 .bk .ini{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);padding:5px 0}.bk .ini button{background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer}
 .bk .ie{display:flex;gap:8px;padding:8px 0}.bk .ie input{flex:1;min-width:0}.bk .ie .add{padding:0 16px;font-size:14px}
+.bk .rmq{margin-top:10px;padding:12px 14px;border-radius:16px;background:rgba(255,138,122,.1);border:1px solid rgba(255,138,122,.3);font-size:13px;color:var(--ink)}.bk .rmq span{display:block;margin-bottom:8px}.bk .rm2{background:var(--neg);color:#1a0a07;border:0;border-radius:12px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;margin-right:10px}.bk .rmq .rm{padding:8px 0}
 .bk .rm{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;cursor:pointer}
 .bk,.bk:first-child{background:#fff;border:1px solid #ECEFE8;border-radius:24px;padding:18px;margin:0 0 14px;box-shadow:0 2px 12px rgba(16,17,16,.06)}
 .bk .av{width:44px;height:44px;border-radius:14px;font-size:15px}
@@ -629,7 +630,7 @@ function render(){cab();eye();
     ${fat.length?`<div class="f"><span>Fatura de ${esc(mnome)} • vence ${fd(fv)}</span><span>${brl.format(ft)}</span></div><div class="ini"><span>${fpend?"Em aberto":"Fatura paga"}</span><button data-pg="${esc(n)}" type="button">${fpend?"Marcar como paga":"Desmarcar"}</button></div>`:""}
     ${S.ecd===n?`<div class="ie"><input id="cf" type="text" inputmode="numeric" maxlength="2" placeholder="Fecha" value="${cc.fecha||""}"><input id="cv" type="text" inputmode="numeric" maxlength="2" placeholder="Vence" value="${cc.vence||""}"><button class="add" data-cs="${esc(n)}" type="button">Salvar</button><button class="rm" data-cc="1" type="button">Cancelar</button></div>`:`<div class="ini"><span>Cartão: fecha dia ${cc.fecha||"—"} • vence dia ${cc.vence||"—"}</span><button data-ce="${esc(n)}" type="button">Editar</button></div>`}
     ${S.ebk===n?`<div class="ie"><input id="ini" type="text" inputmode="decimal" placeholder="0,00" value="${iv?String(iv).replace(".",","):""}"><button class="add" data-is="${esc(n)}" type="button">Salvar</button><button class="rm" data-ic="1" type="button">Cancelar</button></div>`:`<div class="ini"><span>Saldo inicial ${brl.format(iv)}</span><button data-ie="${esc(n)}" type="button">Editar</button></div>`}
-    ${livre?`<button class="rm" data-rm="${esc(n)}">Remover banco</button>`:""}</div>`}).join("");
+    ${livre?`<button class="rm" data-rm="${esc(n)}">Remover banco</button>`:S.rmq===n?`<div class="rmq"><span>Apagar este banco e ${(k=>k===1?"o 1 lançamento dele":"os "+k+" lançamentos dele")(D.itens.filter(i=>i.banco===n||i.dest===n).length)}? Não dá para desfazer.</span><button class="rm2" data-rmy="${esc(n)}">Apagar tudo</button><button class="rm" data-rmn="1">Cancelar</button></div>`:`<button class="rm" data-rmq="${esc(n)}">Remover banco</button>`}</div>`}).join("");
   const GR=[["#4C9AFF","#101110"],["#FFFFFF","#101110"],["#292D29","#FFFFFF"],["#B7D6FF","#101110"]];
   $("hbk").innerHTML=nomes.map((n,k)=>{const g=GR[k%4],cc=car()[n]||{},b=m.filter(i=>i.banco===n);return`<div class="bc" style="background:${g[0]};color:${g[1]}"><div class="bn">${esc(n)}</div><div><div class="bl">Saldo</div><div class="bv">${mh(accs[k])}</div><div class="bs">${cc.fecha&&cc.vence?"Fecha dia "+cc.fecha+" • vence dia "+cc.vence:"Entrou "+brl0.format(sum(b.filter(i=>i.tipo==="e"&&i.banco===n)))+" • saiu "+brl0.format(sum(b.filter(i=>i.tipo==="g"&&i.banco===n)))}</div></div></div>`}).join("");
   form();
@@ -639,6 +640,9 @@ $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const id=+
   if(a==="ask")S.pend=id;else{const it=D.itens.find(i=>i.id===id);D.itens=D.itens.filter(i=>a==="all"&&it&&it.grp?i.grp!==it.grp:i.id!==id);S.pend=0;save()}render()};
 $("bks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.rm!==undefined){D.bancos=D.bancos.filter(n=>n!==d.rm);if(S.banco===d.rm)S.banco=D.bancos[0]||"";save();render()}
+  else if(d.rmq!==undefined){S.rmq=d.rmq;render()}
+  else if(d.rmn!==undefined){S.rmq="";render()}
+  else if(d.rmy!==undefined){const n=d.rmy;D.itens=D.itens.filter(i=>i.banco!==n&&i.dest!==n);D.bancos=D.bancos.filter(x=>x!==n);delete ini()[n];if(D.cartoes)delete D.cartoes[n];if(S.banco===n)S.banco=D.bancos[0]||"";if(S.fb===n)S.fb="";S.rmq="";save();render()}
   else if(d.ie!==undefined){S.ebk=d.ie;render();const x=$("ini");if(x)x.focus()}
   else if(d.is!==undefined){const v=parseFloat(($("ini").value||"0").replace(/\./g,"").replace(",","."));const o=ini();if(isNaN(v)||v===0)delete o[d.is];else o[d.is]=Math.round(v*100)/100;S.ebk="";save();render()}
   else if(d.ic!==undefined){S.ebk="";render()}
