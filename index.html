@@ -127,6 +127,7 @@ textarea{min-height:130px;resize:vertical}
 .bk .ini{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);padding:5px 0}.bk .ini button{background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer}
 .bk .ie{display:flex;gap:8px;padding:8px 0}.bk .ie input{flex:1;min-width:0}.bk .ie .add{padding:0 16px;font-size:14px}
 .bk .rmq{margin-top:10px;padding:12px 14px;border-radius:16px;background:rgba(255,138,122,.1);border:1px solid rgba(255,138,122,.3);font-size:13px;color:var(--ink)}.bk .rmq span{display:block;margin-bottom:8px}.bk .rm2{background:var(--neg);color:#1a0a07;border:0;border-radius:12px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;margin-right:10px}.bk .rmq .rm{padding:8px 0}
+.bk .bkdb{width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--chip);color:var(--accent);font-weight:700;font-size:14px;cursor:pointer}
 .bk .rm{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;cursor:pointer}
 .bk,.bk:first-child{background:#fff;border:1px solid #ECEFE8;border-radius:24px;padding:18px;margin:0 0 14px;box-shadow:0 2px 12px rgba(16,17,16,.06)}
 .bk .av{width:44px;height:44px;border-radius:14px;font-size:15px}
@@ -330,6 +331,7 @@ h1#h1{font-size:40px;line-height:1.08}
     <div class="sheet"><div class="grab"></div>
       <div class="sh"><h2>Seus bancos</h2></div>
       <div id="bks"></div>
+      <div id="bkd" hidden></div>
       <div class="addrow"><label for="nb">Adicionar banco ou carteira</label>
         <div class="addbk"><input id="nb" type="text" placeholder="Ex.: NuBank" autocomplete="off"><button class="add" id="addb" type="button">Adicionar</button></div></div>
     </div>
@@ -615,9 +617,9 @@ function render(){cab();eye();
    $("wk").innerHTML=vs.map(x=>`<div class="d${x.hoje?" on":""}" title="${x.l}: ${esc(brl.format(x.v))}"><span>${[1,5,10,15,20,25,nd].includes(x.l)?x.l:"&nbsp;"}</span><div><i style="height:${mx?Math.max(x.v?10:0,Math.round(x.v/mx*100)):0}%"></i></div></div>`).join("");
    S.h1r=!L?"Seu mês,<br><b>organizado.</b>":rest>=0?"Dentro do limite.<br><b>Continue assim.</b>":"Passou do limite.<br><b>Hora de segurar.</b>"}
   const fim=chave(S.ref),mnome=S.ref.toLocaleDateString("pt-BR",{month:"long"});
-  const accs=nomes.map(n=>{let a=ini()[n]||0;D.itens.forEach(i=>{if(i.data.slice(0,7)>fim)return;if(i.tipo==="e"&&i.banco===n)a+=i.valor;else if(i.tipo==="g"&&i.banco===n)a-=i.valor;else if(i.tipo==="t"){if(i.banco===n)a-=i.valor;if(i.dest===n)a+=i.valor}});return a});
-  const tot=accs.reduce((s,x)=>s+x,0);
-  S.h1b="Você tem<br><b>"+mh(tot)+"</b>";cab();$("btot").innerHTML=mh(tot);$("btot").className="total "+(tot<0?"neg":"");$("bhint").textContent="Saldo até o fim de "+mnome+", somando o saldo inicial de cada banco.";
+  const net=n=>m.reduce((a,i)=>a+(i.tipo==='e'&&i.banco===n?i.valor:i.tipo==='g'&&i.banco===n?-i.valor:i.tipo==='t'?(i.dest===n?i.valor:0)-(i.banco===n?i.valor:0):0),0);
+  const accs=nomes.map(n=>{let a=ini()[n]||0;D.itens.forEach(i=>{if(i.tipo==="e"&&i.banco===n)a+=i.valor;else if(i.tipo==="g"&&i.banco===n)a-=i.valor;else if(i.tipo==="t"){if(i.banco===n)a-=i.valor;if(i.dest===n)a+=i.valor}});return a}),tot=accs.reduce((a,x)=>a+x,0);
+  S.h1b="Você tem<br><b>"+mh(tot)+"</b>";cab();$("btot").innerHTML=mh(tot);$("btot").className="total "+(tot<0?"neg":"");$("bhint").textContent="Saldo total de cada banco: saldo inicial, entradas e todos os gastos, com todas as parcelas.";
   $("bks").innerHTML=nomes.map((n,k)=>{
     const b=m.filter(i=>i.banco===n||i.dest===n),be=sum(b.filter(i=>i.tipo==="e"&&i.banco===n)),bg=b.filter(i=>i.tipo==="g"&&i.banco===n),tin=sum(b.filter(i=>i.tipo==="t"&&i.dest===n)),tout=sum(b.filter(i=>i.tipo==="t"&&i.banco===n));
     const fm={};bg.forEach(i=>{const f=i.forma||"Outros";fm[f]=(fm[f]||0)+i.valor});
@@ -625,12 +627,33 @@ function render(){cab();eye();
     const fat=D.itens.filter(i=>i.tipo==="g"&&i.forma==="Crédito"&&i.banco===n&&i.venc&&i.venc.slice(0,7)===fim),ft=sum(fat),fpend=fat.some(i=>!i.pago),fv=fat.map(i=>i.venc).sort()[0],cc=car()[n]||{};
     return`<div class="bk"><div class="top"><h3><span class="av">${esc(n.slice(0,1).toUpperCase())}</span>${esc(n)}</h3><span class="big">${mh(acc)}</span></div>
     <div class="sm"><span>Entrou <b class="pos">${brl.format(be)}</b></span><span>Saiu <b class="neg">${brl.format(sum(bg))}</b></span></div>
+    <button class="bkdb" data-bd="${esc(n)}" type="button">Ver meses e parcelas ›</button>
     ${tin||tout?`<div class="f"><span>Transferências no mês</span><span>+${brl.format(tin)} / −${brl.format(tout)}</span></div>`:""}
     ${Object.entries(fm).map(f=>`<div class="f"><span>${esc(f[0])}</span><span>${brl.format(f[1])}</span></div>`).join("")}
     ${fat.length?`<div class="f"><span>Fatura de ${esc(mnome)} • vence ${fd(fv)}</span><span>${brl.format(ft)}</span></div><div class="ini"><span>${fpend?"Em aberto":"Fatura paga"}</span><button data-pg="${esc(n)}" type="button">${fpend?"Marcar como paga":"Desmarcar"}</button></div>`:""}
     ${S.ecd===n?`<div class="ie"><input id="cf" type="text" inputmode="numeric" maxlength="2" placeholder="Fecha" value="${cc.fecha||""}"><input id="cv" type="text" inputmode="numeric" maxlength="2" placeholder="Vence" value="${cc.vence||""}"><button class="add" data-cs="${esc(n)}" type="button">Salvar</button><button class="rm" data-cc="1" type="button">Cancelar</button></div>`:`<div class="ini"><span>Cartão: fecha dia ${cc.fecha||"—"} • vence dia ${cc.vence||"—"}</span><button data-ce="${esc(n)}" type="button">Editar</button></div>`}
     ${S.ebk===n?`<div class="ie"><input id="ini" type="text" inputmode="decimal" placeholder="0,00" value="${iv?String(iv).replace(".",","):""}"><button class="add" data-is="${esc(n)}" type="button">Salvar</button><button class="rm" data-ic="1" type="button">Cancelar</button></div>`:`<div class="ini"><span>Saldo inicial ${brl.format(iv)}</span><button data-ie="${esc(n)}" type="button">Editar</button></div>`}
     ${livre?`<button class="rm" data-rm="${esc(n)}">Remover banco</button>`:S.rmq===n?`<div class="rmq"><span>Apagar este banco e ${(k=>k===1?"o 1 lançamento dele":"os "+k+" lançamentos dele")(D.itens.filter(i=>i.banco===n||i.dest===n).length)}? Não dá para desfazer.</span><button class="rm2" data-rmy="${esc(n)}">Apagar tudo</button><button class="rm" data-rmn="1">Cancelar</button></div>`:`<button class="rm" data-rmq="${esc(n)}">Remover banco</button>`}</div>`}).join("");
+  {const dn=S.bkd&&nomes.includes(S.bkd)?S.bkd:"";S.bkd=dn;
+   document.querySelectorAll("#v-bancos .sh,#v-bancos .addrow,#bks").forEach(x=>x.hidden=!!dn);$("bkd").hidden=!dn;
+   if(dn){
+    const its=D.itens.filter(i=>i.banco===dn||i.dest===dn),cur=chave(new Date()),ks=[...new Set(its.map(i=>i.data.slice(0,7)).concat([cur]))].sort();
+    if(!S.bkm||!ks.includes(S.bkm))S.bkm=cur;
+    const mm=k=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);return d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","")+(k.slice(0,4)!==cur.slice(0,4)?" "+k.slice(2,4):"")};
+    const sel=its.filter(i=>i.data.slice(0,7)===S.bkm).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
+    const ent=sum(sel.filter(i=>i.tipo==="e"&&i.banco===dn)),sai=sum(sel.filter(i=>i.tipo==="g"&&i.banco===dn)),sd=sel.reduce((a,i)=>a+(i.tipo==="e"&&i.banco===dn?i.valor:i.tipo==="g"&&i.banco===dn?-i.valor:i.tipo==="t"?(i.dest===dn?i.valor:0)-(i.banco===dn?i.valor:0):0),0);
+    const kd=new Date(+S.bkm.slice(0,4),+S.bkm.slice(5,7)-1,1),lab=kd.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}),fut=S.bkm>cur;
+    const gi=S.bkm.slice(0,7),par=sel.filter(i=>i.parc&&i.tipo==="g").length;
+    $("bkd").innerHTML=`<button class="mi bkb" data-bb="1" type="button" style="justify-content:flex-start;gap:8px"><span>‹</span><span>Todos os bancos</span></button>
+     <div class="chips scroll" id="bkm" style="margin:14px 0 0">${ks.map(k=>`<button type="button" aria-pressed="${k===S.bkm}" data-bm="${k}">${mm(k)}</button>`).join("")}</div>
+     <div class="card" style="margin-top:14px"><div class="lbl">${esc(lab)}${fut?" • a vir":""}</div><div class="total ${sd<0?"neg":""}" style="margin-top:10px">${mh(sd)}</div><p class="hint" style="margin:6px 0 0">Saldo do mês neste banco</p></div>
+     <div class="grid2 mini" style="margin-top:14px"><div class="tile"><span class="ib"><svg viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg></span><div class="tv">${mh(ent)}</div><div class="tl">Entrou</div></div><div class="tile"><span class="ib w"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span><div class="tv">${mh(sai)}</div><div class="tl">Saiu${par?" • "+par+(par===1?" parcela":" parcelas"):""}</div></div></div>
+     <div class="sh" style="margin-top:22px"><h2>Lançamentos de ${esc(kd.toLocaleDateString("pt-BR",{month:"long"}))}</h2></div>
+     <ul class="list">${sel.length?sel.map(i=>{const p=i.data.split("-"),meta=[i.cat,(i.forma||"")+(i.parc?" "+i.parc:""),p[2]+"/"+p[1],i.forma==="Crédito"&&i.venc?(i.pago?"pago "+fd(i.pago):"vence "+fd(i.venc)):""].filter(x=>x&&x.trim()).map(esc).join(" • ");return`<li class="item"><span class="ic" style="background:color-mix(in srgb,${cor(i.cat)} 34%,#E3E7DD)">${esc((i.desc||"?").slice(0,1).toUpperCase())}</span><div class="t"><div class="d">${esc(i.desc)}</div><div class="m">${meta}</div></div><span class="a ${i.tipo==="e"?"pos":""}">${i.tipo==="e"?"+":"−"}${mh(i.valor)}</span></li>`}).join(""):'<li class="empty">Nada neste mês.</li>'}</ul>`;
+    S.h1b=esc(dn)+"<br><b>"+mh(accs[nomes.indexOf(dn)])+"</b>";cab();$("bhint").textContent="Saldo total deste banco, com todas as parcelas. Escolha um mês para ver o que entrou, saiu e as parcelas.";
+    const a=$("bkm").querySelector('[aria-pressed="true"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}
+   }}
+
   const GR=[["#4C9AFF","#101110"],["#FFFFFF","#101110"],["#292D29","#FFFFFF"],["#B7D6FF","#101110"]];
   $("hbk").innerHTML=nomes.map((n,k)=>{const g=GR[k%4],cc=car()[n]||{},b=m.filter(i=>i.banco===n);return`<div class="bc" style="background:${g[0]};color:${g[1]}"><div class="bn">${esc(n)}</div><div><div class="bl">Saldo</div><div class="bv">${mh(accs[k])}</div><div class="bs">${cc.fecha&&cc.vence?"Fecha dia "+cc.fecha+" • vence dia "+cc.vence:"Entrou "+brl0.format(sum(b.filter(i=>i.tipo==="e"&&i.banco===n)))+" • saiu "+brl0.format(sum(b.filter(i=>i.tipo==="g"&&i.banco===n)))}</div></div></div>`}).join("");
   form();
@@ -638,7 +661,9 @@ function render(){cab();eye();
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const id=+b.dataset.id,a=b.dataset.a;
   if(a==="edit"){startEdit(id);return}
   if(a==="ask")S.pend=id;else{const it=D.itens.find(i=>i.id===id);D.itens=D.itens.filter(i=>a==="all"&&it&&it.grp?i.grp!==it.grp:i.id!==id);S.pend=0;save()}render()};
+$("bkd").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.bb){S.bkd="";window.scrollTo(0,0);render()}else if(b.dataset.bm){S.bkm=b.dataset.bm;render()}};
 $("bks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.bd!==undefined){S.bkd=d.bd;S.bkm="";window.scrollTo(0,0);render();return}
   if(d.rm!==undefined){D.bancos=D.bancos.filter(n=>n!==d.rm);if(S.banco===d.rm)S.banco=D.bancos[0]||"";save();render()}
   else if(d.rmq!==undefined){S.rmq=d.rmq;render()}
   else if(d.rmn!==undefined){S.rmq="";render()}
